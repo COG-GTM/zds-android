@@ -4,7 +4,7 @@ Zebra Design System components for Android.
 
 ## Setup
 
-> 🚧 **Note**: This has been verified with`compileSdkVersion 34`. Other sdk versions may require additional work.
+> 🚧 **Note**: This has been verified with `compileSdkVersion 34`. Other sdk versions may require additional work.
 
 ### 1. Setup credentials
 
@@ -25,7 +25,7 @@ These credentials should **_never_** be shared.
 
 ### 3. Add repository to settings file:
 
-Your username(core id) and password(generated token) need to be provided into a settings.gradle file. THe following examples show how this would be done assuming the credentials have been saved as per step 2 for both `settings.gradle` and `settings.gradle.kts`.
+Your username(core id) and password(generated token) need to be provided into a settings.gradle file. The following examples show how this would be done assuming the credentials have been saved as per step 2 for both `settings.gradle` and `settings.gradle.kts`.
 
 <details>
 <summary>
@@ -35,6 +35,8 @@ settings.gradle
 ```gradle
 dependencyResolutionManagement {
     repositories {
+        google()
+        mavenCentral()
         maven{
             url "https://artifactory-us.zebra.com/artifactory/dmo-mvn-rel/"
             credentials {
@@ -54,9 +56,6 @@ settings.gradle.kts
 </summary>
 
 ```gradle
-import java.lang.System.getProperty
-...
-
 dependencyResolutionManagement {
     repositories {
         google()
@@ -64,8 +63,8 @@ dependencyResolutionManagement {
         maven{
             url = uri("https://artifactory-us.zebra.com/artifactory/dmo-mvn-rel/")
             credentials {
-                username = getProperty("mavenUsername")
-                password = getProperty("mavenPassword")
+                username = providers.gradleProperty("mavenUsername").get()
+                password = providers.gradleProperty("mavenPassword").get()
             }
         }
     }
@@ -76,7 +75,7 @@ dependencyResolutionManagement {
 
 ### 4. Run gradle build
 
-This step is needed to ensure that gradle can sync and pull data from the maven repository. In Android studio, click the 'Make Module' button in the toolbar (hammer icon).
+This step is needed to ensure that gradle can sync and pull data from the maven repository. In Android Studio, click the 'Make Module' button in the toolbar (hammer icon), or run `./gradlew build` from the project root.
 
 ### 5. Add dependency to app build file
 
@@ -100,10 +99,12 @@ dependencies {
 
 <!-- x-release-please-start-version -->
 
+```
 dependencies {
-...
-implementation("com.zebra:zds:1.1.0")
+    ...
+    implementation("com.zebra:zds:1.1.0")
 }
+```
 
 <!-- x-release-please-end -->
 
@@ -148,8 +149,8 @@ Ensure you read the [docs](./components/docs/components/index.md), as some compo
 
 ## [Component Documentation](./components/docs/components/index.md)
 
-## [Theme Documentation](./components/docs/theme/index.md)
+## [Asset Documentation](./components/docs/assets/index.md)
 
 ### [License](./LICENSE)
 
-### [Third party Licenses](./)
+### [Third party Licenses](./LICENSE-3RD-PARTY)
