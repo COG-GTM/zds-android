@@ -12,8 +12,42 @@ permissions:
   contents: read
 
 jobs:
+  build:
+    name: Build classes for SonarQube
+    runs-on: ubuntu-latest
+    env:
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' && secrets.SONAR_HOST_URL != '' }}
+    steps:
+      - name: Checkout repository
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up JDK
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build (compiled classes for Java/Kotlin analysis)
+        if: env.HAS_SONAR_TOKEN == 'true'
+        run: bash ./gradlew assembleDebug
+
+      - name: Upload compiled classes
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: compiled-classes
+          path: |
+            app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes
+            components/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes
+            components/build/tmp/kotlin-classes/debug
+            */build/intermediates/compile_library_classes_jar/**
+          overwrite: true
+
   sonarqube:
     name: SonarQube Scan & Quality Gate
+    needs: build
     runs-on: ubuntu-latest
     env:
       HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' && secrets.SONAR_HOST_URL != '' }}
@@ -27,16 +61,12 @@ jobs:
         if: env.HAS_SONAR_TOKEN != 'true'
         run: echo "Skipping SonarQube scan because SONAR_TOKEN or SONAR_HOST_URL is not configured."
 
-      - name: Set up JDK
+      - name: Download compiled classes
         if: env.HAS_SONAR_TOKEN == 'true'
-        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
         with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Build (compiled classes for Java/Kotlin analysis)
-        if: env.HAS_SONAR_TOKEN == 'true'
-        run: env -u SONAR_TOKEN -u SONAR_HOST_URL bash ./gradlew assembleDebug
+          name: compiled-classes
+          path: .
 
       - name: SonarQube Scan
         if: env.HAS_SONAR_TOKEN == 'true'
