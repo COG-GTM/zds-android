@@ -1,0 +1,86 @@
+name: SonarQube
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build classes for SonarQube
+    runs-on: ubuntu-latest
+    env:
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' && secrets.SONAR_HOST_URL != '' }}
+    steps:
+      - name: Checkout repository
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up JDK
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build (compiled classes for Java/Kotlin analysis)
+        if: env.HAS_SONAR_TOKEN == 'true'
+        run: bash ./gradlew assembleDebug
+
+      - name: Upload compiled classes
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: compiled-classes
+          path: |
+            app/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes
+            components/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes
+            components/build/tmp/kotlin-classes/debug
+            */build/intermediates/compile_library_classes_jar/**
+          overwrite: true
+
+  sonarqube:
+    name: SonarQube Scan & Quality Gate
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' && secrets.SONAR_HOST_URL != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Fail when the build job did not succeed
+        if: needs.build.result != 'success'
+        run: |
+          echo "::error::Build classes for SonarQube finished with '${{ needs.build.result }}'; not reporting a passing quality gate."
+          exit 1
+
+      - name: Notice when SonarQube secrets are not configured
+        if: env.HAS_SONAR_TOKEN != 'true'
+        run: echo "Skipping SonarQube scan because SONAR_TOKEN or SONAR_HOST_URL is not configured."
+
+      - name: Download compiled classes
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: compiled-classes
+          path: .
+
+      - name: SonarQube Scan
+        if: env.HAS_SONAR_TOKEN == 'true'
+        uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602 # v6.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        with:
+          args: >
+            -Dsonar.qualitygate.wait=true
