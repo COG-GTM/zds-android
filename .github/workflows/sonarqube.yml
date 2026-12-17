@@ -48,6 +48,7 @@ jobs:
   sonarqube:
     name: SonarQube Scan & Quality Gate
     needs: build
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     env:
       HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' && secrets.SONAR_HOST_URL != '' }}
@@ -56,6 +57,12 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+
+      - name: Fail when the build job did not succeed
+        if: needs.build.result != 'success'
+        run: |
+          echo "::error::Build classes for SonarQube finished with '${{ needs.build.result }}'; not reporting a passing quality gate."
+          exit 1
 
       - name: Notice when SonarQube secrets are not configured
         if: env.HAS_SONAR_TOKEN != 'true'
