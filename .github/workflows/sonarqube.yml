@@ -37,7 +37,7 @@ jobs:
 
       - name: Build (compiled classes for Java/Kotlin analysis)
         if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
-        run: ./gradlew assembleDebug
+        run: env -u SONAR_TOKEN -u SONAR_HOST_URL bash ./gradlew assembleDebug
 
       - name: SonarQube Scan
         if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
